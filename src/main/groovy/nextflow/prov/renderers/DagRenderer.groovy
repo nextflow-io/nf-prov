@@ -16,6 +16,7 @@
 
 package nextflow.prov.renderers
 
+import java.nio.file.Files
 import java.nio.file.Path
 
 import groovy.transform.CompileStatic
@@ -61,6 +62,7 @@ class DagRenderer implements Renderer {
         final taskLookup = ProvHelper.getTaskLookup(tasks)
         final dag = new Dag(getVertices(tasks), taskLookup)
 
+        Files.createDirectories(path.parent)
         path.text = renderHtml(dag)
     }
 

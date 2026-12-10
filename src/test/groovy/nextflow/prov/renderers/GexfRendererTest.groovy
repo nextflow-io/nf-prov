@@ -164,4 +164,15 @@ class GexfRendererTest extends Specification {
         attrs.keySet() == ['2', '3'] as Set
     }
 
+    def 'should create parent directory of report file' () {
+        given:
+        gexfFile = root.resolve('missing/dir/graph.gexf')
+
+        when:
+        render([task('FOO (1)')] as Set)
+
+        then:
+        Files.exists(gexfFile)
+    }
+
 }

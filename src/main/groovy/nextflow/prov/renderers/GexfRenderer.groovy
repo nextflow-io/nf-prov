@@ -93,6 +93,7 @@ class GexfRenderer implements Renderer {
             }
         }
 
+        Files.createDirectories(path.parent)
         mainGraph.write(path)
     }
 
