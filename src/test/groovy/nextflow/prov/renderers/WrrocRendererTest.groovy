@@ -182,6 +182,7 @@ class WrrocRendererTest extends Specification {
             (opts.workflowOutputs ?: [:]) as Map<String,List<Path>>,
             (opts.publishedFiles ?: [:]) as Map<Path,Path>)
         final crate = new JsonSlurper().parse(crateDir.resolve('ro-crate-metadata.json').toFile()) as Map
+        assert crate['@context'] == 'https://w3id.org/ro/crate/1.3/context'
         final entities = crate['@graph'] as List<Map>
         final graph = entities.collectEntries { entity -> [entity['@id'], entity] }
         assert graph.size() == entities.size() : 'crate contains duplicate ids'
@@ -235,6 +236,8 @@ class WrrocRendererTest extends Specification {
 
         then:
         graph['ro-crate-metadata.json'].about == ['@id': './']
+        graph['ro-crate-metadata.json'].conformsTo == ['@id': 'https://w3id.org/ro/crate/1.3']
+        (graph['./'].conformsTo as List).every { ref -> 'Profile' in graph[ref['@id']]['@type'] }
         graph['./'].mainEntity == ['@id': 'main.nf']
         graph['./'].license == ['@id': 'https://spdx.org/licenses/Apache-2.0']
         graph['main.nf'].step as Set == [['@id': '#process-step/WF:FOO'], ['@id': '#process-step/WF:BAR']] as Set
@@ -251,7 +254,8 @@ class WrrocRendererTest extends Specification {
         final run = graph['#00000000-0000-0000-0000-000000000000']
         run.startTime ==~ /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}/
         run.endTime ==~ /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}/
-        graph[graph['main.nf#organize'].instrument['@id']].softwareVersion == NextflowMeta.instance.version.toString()
+        graph[graph['main.nf#organize'].instrument['@id']].version == NextflowMeta.instance.version.toString()
+        graph["#module/modules/foo/main.nf/FOO"].version == '1.0.0'
 
         and:
         graph["#task/${t1.hash}"].instrument == ['@id': '#module/modules/foo/main.nf/FOO']
@@ -425,7 +429,8 @@ class WrrocRendererTest extends Specification {
         final moduleId = '#module/modules/fastqc/main.nf/FASTQC'
         graph[moduleId].name == 'nf-core/fastqc'
         graph[moduleId].description == 'Run FastQC on sequenced reads'
-        graph[moduleId].softwareVersion == '1.0.0'
+        graph[moduleId].version == '1.0.0'
+        !graph[moduleId].softwareVersion
         graph[moduleId].license == 'MIT'
         graph[moduleId].keywords == ['quality control', 'qc']
         graph[moduleId].hasPart == ['@id': "${moduleId}/fastqc".toString()]

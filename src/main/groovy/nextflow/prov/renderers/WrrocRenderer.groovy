@@ -405,6 +405,7 @@ class WrrocRenderer implements Renderer {
                 acc
             }
 
+        final pipelineVersion = metadata.commitId ?: manifest.version
         final moduleSoftwareApplications = processDefs
             .collect() { process ->
                 final result = [
@@ -413,6 +414,10 @@ class WrrocRenderer implements Renderer {
                     "name"   : process.baseName,
                     "url"    : getModuleUrl(process),
                 ]
+
+                // modules are versioned with the pipeline unless meta.yml says otherwise
+                if( pipelineVersion )
+                    result.version = pipelineVersion
 
                 final metaYaml = getModuleSchema(process)
                 if( metaYaml ) {
@@ -428,7 +433,7 @@ class WrrocRenderer implements Renderer {
                         result.name = name
                     result.putAll(withoutNulls([
                         "description"    : metaYaml.description,
-                        "softwareVersion": metaYaml.version,
+                        "version"        : metaYaml.version,
                         "license"        : metaYaml.license,
                         "keywords"       : metaYaml.keywords,
                     ]))
@@ -590,16 +595,13 @@ class WrrocRenderer implements Renderer {
         final propertyValues = inputValues + outputValues
 
         final wrroc = [
-            "@context": "https://w3id.org/ro/crate/1.1/context",
+            "@context": "https://w3id.org/ro/crate/1.3/context",
             "@graph"  : withoutNulls([
                 [
                     "@id"       : path.name,
                     "@type"     : "CreativeWork",
                     "about"     : ["@id": "./"],
-                    "conformsTo": [
-                        ["@id": "https://w3id.org/ro/crate/1.1"],
-                        ["@id": "https://w3id.org/workflowhub/workflow-ro-crate/1.0"]
-                    ]
+                    "conformsTo": ["@id": "https://w3id.org/ro/crate/1.3"]
                 ],
                 withoutNulls([
                     "@id"        : "./",
@@ -608,10 +610,10 @@ class WrrocRenderer implements Renderer {
                     "publisher"  : publisherId ? ["@id": publisherId] : null,
                     "datePublished": getDatePublished(),
                     "conformsTo" : [
-                        ["@id": "https://w3id.org/ro/wfrun/process/0.1"],
-                        ["@id": "https://w3id.org/ro/wfrun/workflow/0.1"],
-                        ["@id": "https://w3id.org/ro/wfrun/provenance/0.1"],
-                        ["@id": "https://w3id.org/workflowhub/workflow-ro-crate/1.0"]
+                        ["@id": "https://w3id.org/ro/wfrun/process/0.6"],
+                        ["@id": "https://w3id.org/ro/wfrun/workflow/0.6"],
+                        ["@id": "https://w3id.org/ro/wfrun/provenance/0.6"],
+                        ["@id": "https://w3id.org/workflowhub/workflow-ro-crate/1.1"]
                     ],
                     "name"       : "Workflow run of ${manifest.name ?: metadata.projectName}",
                     "description": manifest.description ?: null,
@@ -632,28 +634,28 @@ class WrrocRenderer implements Renderer {
                     "license"    : license ? ["@id": license["@id"]] : null
                 ]),
                 [
-                    "@id"    : "https://w3id.org/ro/wfrun/process/0.1",
-                    "@type"  : "CreativeWork",
+                    "@id"    : "https://w3id.org/ro/wfrun/process/0.6",
+                    "@type"  : ["CreativeWork", "Profile"],
                     "name"   : "Process Run Crate",
-                    "version": "0.1"
+                    "version": "0.6"
                 ],
                 [
-                    "@id"    : "https://w3id.org/ro/wfrun/workflow/0.1",
-                    "@type"  : "CreativeWork",
+                    "@id"    : "https://w3id.org/ro/wfrun/workflow/0.6",
+                    "@type"  : ["CreativeWork", "Profile"],
                     "name"   : "Workflow Run Crate",
-                    "version": "0.1"
+                    "version": "0.6"
                 ],
                 [
-                    "@id"    : "https://w3id.org/ro/wfrun/provenance/0.1",
-                    "@type"  : "CreativeWork",
+                    "@id"    : "https://w3id.org/ro/wfrun/provenance/0.6",
+                    "@type"  : ["CreativeWork", "Profile"],
                     "name"   : "Provenance Run Crate",
-                    "version": "0.1"
+                    "version": "0.6"
                 ],
                 [
-                    "@id"    : "https://w3id.org/workflowhub/workflow-ro-crate/1.0",
-                    "@type"  : "CreativeWork",
+                    "@id"    : "https://w3id.org/workflowhub/workflow-ro-crate/1.1",
+                    "@type"  : ["CreativeWork", "Profile"],
                     "name"   : "Workflow RO-Crate",
-                    "version": "1.0"
+                    "version": "1.1"
                 ],
                 withoutNulls([
                     "@id"                : mainScriptId,
@@ -664,7 +666,7 @@ class WrrocRenderer implements Renderer {
                     "programmingLanguage": ["@id": "https://w3id.org/workflowhub/workflow-ro-crate#nextflow"],
                     "creator"            : creators ? asReferences(creators) : manifest.author,
                     "codeRepository"     : metadata.repository,
-                    "version"            : metadata.commitId ?: manifest.version,
+                    "version"            : pipelineVersion,
                     "license"            : manifest.license,
                     "url"                : metadata.repository ? normalizePath(metadata.scriptFile) : null,
                     "encodingFormat"     : "application/nextflow",
@@ -688,7 +690,7 @@ class WrrocRenderer implements Renderer {
                     "@type"          : "SoftwareApplication",
                     "name"           : "Nextflow ${nextflowVersion}",
                     "url"            : "https://www.nextflow.io/",
-                    "softwareVersion": nextflowVersion
+                    "version"        : nextflowVersion
                 ],
                 *moduleSoftwareApplications,
                 *toolSoftwareApplications,
