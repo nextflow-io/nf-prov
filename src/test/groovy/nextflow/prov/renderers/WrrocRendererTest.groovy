@@ -175,14 +175,13 @@ class WrrocRendererTest extends Specification {
      * and null values.
      */
     Map<String,Map> render(Map opts = [:], Set<TaskRun> tasks) {
-        final renderer = new WrrocRenderer(new ProvWrrocConfig([file: crateDir.resolve('ro-crate-metadata.json').toString()]))
+        final renderer = new WrrocRenderer(new ProvWrrocConfig([file: crateDir.resolve('ro-crate-metadata.json').toString(), roCrateVersion: opts.roCrateVersion]))
         renderer.render(
             session(opts),
             tasks,
             (opts.workflowOutputs ?: [:]) as Map<String,List<Path>>,
             (opts.publishedFiles ?: [:]) as Map<Path,Path>)
         final crate = new JsonSlurper().parse(crateDir.resolve('ro-crate-metadata.json').toFile()) as Map
-        assert crate['@context'] == 'https://w3id.org/ro/crate/1.3/context'
         final entities = crate['@graph'] as List<Map>
         final graph = entities.collectEntries { entity -> [entity['@id'], entity] }
         assert graph.size() == entities.size() : 'crate contains duplicate ids'
@@ -271,6 +270,25 @@ class WrrocRendererTest extends Specification {
         graph['bar.txt'].exampleOfWork == ['@id': '#output/bar']
         !graph.containsKey('#output/bar/value')
         graph['#00000000-0000-0000-0000-000000000000'].result == ['@id': 'bar.txt']
+    }
+
+    @Unroll
+    def 'should declare RO-Crate #version and its profiles' () {
+        when:
+        final graph = render([] as Set, roCrateVersion: version)
+        final crate = new JsonSlurper().parse(crateDir.resolve('ro-crate-metadata.json').toFile()) as Map
+
+        then:
+        crate["@context"] == "https://w3id.org/ro/crate/${version ?: "1.3"}/context".toString()
+        graph['ro-crate-metadata.json'].conformsTo == descriptorConformsTo
+        graph['./'].conformsTo*.getAt('@id') == profiles
+        profiles.every { id -> graph[id]['@type'] == profileType }
+
+        where:
+        version | descriptorConformsTo                                                                                            | profileType                 | profiles
+        null    | ['@id': 'https://w3id.org/ro/crate/1.3']                                                                        | ['CreativeWork', 'Profile'] | ['https://w3id.org/ro/wfrun/process/0.6', 'https://w3id.org/ro/wfrun/workflow/0.6', 'https://w3id.org/ro/wfrun/provenance/0.6', 'https://w3id.org/workflowhub/workflow-ro-crate/1.1']
+        '1.3'   | ['@id': 'https://w3id.org/ro/crate/1.3']                                                                        | ['CreativeWork', 'Profile'] | ['https://w3id.org/ro/wfrun/process/0.6', 'https://w3id.org/ro/wfrun/workflow/0.6', 'https://w3id.org/ro/wfrun/provenance/0.6', 'https://w3id.org/workflowhub/workflow-ro-crate/1.1']
+        '1.1'   | [['@id': 'https://w3id.org/ro/crate/1.1'], ['@id': 'https://w3id.org/workflowhub/workflow-ro-crate/1.0']]      | 'CreativeWork'              | ['https://w3id.org/ro/wfrun/process/0.5', 'https://w3id.org/ro/wfrun/workflow/0.5', 'https://w3id.org/ro/wfrun/provenance/0.5', 'https://w3id.org/workflowhub/workflow-ro-crate/1.0']
     }
 
     def 'should add workflow outputs that were not published by a task' () {

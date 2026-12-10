@@ -53,11 +53,42 @@ import org.yaml.snakeyaml.Yaml
 @CompileStatic
 class WrrocRenderer implements Renderer {
 
+    /**
+     * RO-Crate spec versions and the profiles that build on each one.
+     */
+    private static final Map<String,Map> SPEC_VERSIONS = [
+        '1.1': [
+            context    : "https://w3id.org/ro/crate/1.1/context",
+            conformsTo : ["https://w3id.org/ro/crate/1.1", "https://w3id.org/workflowhub/workflow-ro-crate/1.0"],
+            profileType: "CreativeWork",
+            profiles   : [
+                ["https://w3id.org/ro/wfrun/process/0.5", "Process Run Crate", "0.5"],
+                ["https://w3id.org/ro/wfrun/workflow/0.5", "Workflow Run Crate", "0.5"],
+                ["https://w3id.org/ro/wfrun/provenance/0.5", "Provenance Run Crate", "0.5"],
+                ["https://w3id.org/workflowhub/workflow-ro-crate/1.0", "Workflow RO-Crate", "1.0"],
+            ]
+        ],
+        // profiles are declared on the root dataset only, as entities typed Profile
+        '1.3': [
+            context    : "https://w3id.org/ro/crate/1.3/context",
+            conformsTo : ["https://w3id.org/ro/crate/1.3"],
+            profileType: ["CreativeWork", "Profile"],
+            profiles   : [
+                ["https://w3id.org/ro/wfrun/process/0.6", "Process Run Crate", "0.6"],
+                ["https://w3id.org/ro/wfrun/workflow/0.6", "Workflow Run Crate", "0.6"],
+                ["https://w3id.org/ro/wfrun/provenance/0.6", "Provenance Run Crate", "0.6"],
+                ["https://w3id.org/workflowhub/workflow-ro-crate/1.1", "Workflow RO-Crate", "1.1"],
+            ]
+        ],
+    ]
+
     private static final List<String> README_FILENAMES = List.of("README.md", "README.txt", "readme.md", "readme.txt", "Readme.md", "Readme.txt", "README")
 
     private Path path
 
     private boolean overwrite
+
+    private Map spec
 
     @Delegate
     private PathNormalizer normalizer
@@ -72,6 +103,7 @@ class WrrocRenderer implements Renderer {
     WrrocRenderer(ProvWrrocConfig config, Path directory=null) {
         path = ProvHelper.resolveReportPath(config.file, directory)
         overwrite = config.overwrite
+        spec = SPEC_VERSIONS[config.roCrateVersion]
 
         ProvHelper.checkFileOverwrite(path, overwrite)
     }
@@ -594,14 +626,18 @@ class WrrocRenderer implements Renderer {
         final formalParameters = inputParameters + outputParameters
         final propertyValues = inputValues + outputValues
 
+        final profiles = (spec.profiles as List<List<String>>).collect { p ->
+            ["@id": p[0], "@type": spec.profileType, "name": p[1], "version": p[2]]
+        }
+
         final wrroc = [
-            "@context": "https://w3id.org/ro/crate/1.3/context",
+            "@context": spec.context,
             "@graph"  : withoutNulls([
                 [
                     "@id"       : path.name,
                     "@type"     : "CreativeWork",
                     "about"     : ["@id": "./"],
-                    "conformsTo": ["@id": "https://w3id.org/ro/crate/1.3"]
+                    "conformsTo": (spec.conformsTo as List).collect { id -> ["@id": id] }
                 ],
                 withoutNulls([
                     "@id"        : "./",
@@ -609,12 +645,7 @@ class WrrocRenderer implements Renderer {
                     "author"     : agent ? ["@id": agent["@id"]] : null,
                     "publisher"  : publisherId ? ["@id": publisherId] : null,
                     "datePublished": getDatePublished(),
-                    "conformsTo" : [
-                        ["@id": "https://w3id.org/ro/wfrun/process/0.6"],
-                        ["@id": "https://w3id.org/ro/wfrun/workflow/0.6"],
-                        ["@id": "https://w3id.org/ro/wfrun/provenance/0.6"],
-                        ["@id": "https://w3id.org/workflowhub/workflow-ro-crate/1.1"]
-                    ],
+                    "conformsTo" : asReferences(profiles),
                     "name"       : "Workflow run of ${manifest.name ?: metadata.projectName}",
                     "description": manifest.description ?: null,
                     "hasPart"    : withoutNulls([
@@ -633,30 +664,7 @@ class WrrocRenderer implements Renderer {
                     ],
                     "license"    : license ? ["@id": license["@id"]] : null
                 ]),
-                [
-                    "@id"    : "https://w3id.org/ro/wfrun/process/0.6",
-                    "@type"  : ["CreativeWork", "Profile"],
-                    "name"   : "Process Run Crate",
-                    "version": "0.6"
-                ],
-                [
-                    "@id"    : "https://w3id.org/ro/wfrun/workflow/0.6",
-                    "@type"  : ["CreativeWork", "Profile"],
-                    "name"   : "Workflow Run Crate",
-                    "version": "0.6"
-                ],
-                [
-                    "@id"    : "https://w3id.org/ro/wfrun/provenance/0.6",
-                    "@type"  : ["CreativeWork", "Profile"],
-                    "name"   : "Provenance Run Crate",
-                    "version": "0.6"
-                ],
-                [
-                    "@id"    : "https://w3id.org/workflowhub/workflow-ro-crate/1.1",
-                    "@type"  : ["CreativeWork", "Profile"],
-                    "name"   : "Workflow RO-Crate",
-                    "version": "1.1"
-                ],
+                *profiles,
                 withoutNulls([
                     "@id"                : mainScriptId,
                     "@type"              : ["File", "SoftwareSourceCode", "ComputationalWorkflow", "HowTo"],

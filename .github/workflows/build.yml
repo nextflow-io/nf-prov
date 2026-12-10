@@ -61,6 +61,12 @@ jobs:
           pip install roc-validator
           rocrate-validator validate --no-paging --verbose -p provenance-run-crate-0.6 results
 
+      - name: Validate RO-Crate 1.1
+        run: |
+          echo "prov.formats.wrroc.roCrateVersion = '1.1'" > ro-crate-1.1.config
+          nextflow run nf-prov-test/ -plugins nf-prov@$(cat VERSION) -c ro-crate-1.1.config --outdir results-1.1 -resume
+          rocrate-validator validate --no-paging --verbose -p provenance-run-crate-0.5 results-1.1
+
       - name: Validate BCO
         run: |
           pip install check-jsonschema rfc3987  # rfc3987 enables uri format checks

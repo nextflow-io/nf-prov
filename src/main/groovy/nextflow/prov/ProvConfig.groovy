@@ -203,6 +203,12 @@ class ProvWrrocConfig implements ConfigScope {
     ''')
     final String publisher
 
+    @ConfigOption
+    @Description('''
+        The RO-Crate specification version of the Workflow Run RO-Crate. Can be `'1.3'` or `'1.1'` (default: `'1.3'`).
+    ''')
+    final String roCrateVersion
+
     ProvWrrocConfig(Map opts) {
         file = opts.file
         overwrite = opts.overwrite as boolean
@@ -210,6 +216,9 @@ class ProvWrrocConfig implements ConfigScope {
         agent = opts.agent ? new ProvWrrocContactConfig(opts.agent as Map) : null
         organization = opts.organization ? new ProvWrrocContactConfig(opts.organization as Map) : null
         publisher = opts.publisher
+        roCrateVersion = opts.roCrateVersion ?: '1.3'
+        if( roCrateVersion !in ['1.1', '1.3'] )
+            throw new IllegalArgumentException("Invalid value for `prov.formats.wrroc.roCrateVersion`: '${roCrateVersion}' -- must be '1.1' or '1.3'")
     }
 }
 
