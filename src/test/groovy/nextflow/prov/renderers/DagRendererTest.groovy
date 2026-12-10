@@ -172,4 +172,15 @@ class DagRendererTest extends Specification {
         mmd.contains('click in0 href "https://example.com/data/input.txt" _blank')
     }
 
+    def 'should create parent directory of report file' () {
+        given:
+        dagFile = root.resolve('missing/dir/dag.html')
+
+        when:
+        render([task('FOO', 'FOO (1)')] as Set)
+
+        then:
+        Files.exists(dagFile)
+    }
+
 }
