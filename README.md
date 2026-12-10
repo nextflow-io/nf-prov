@@ -44,6 +44,39 @@ Any number of formats can be specified. You do not need to modify your pipeline 
 
 When you run your Nextflow pipeline, the plugin will automatically produce the specified provenance reports at the end of the run.
 
+## Examples
+
+Save a task graph and a Workflow Run RO-Crate in the `prov` folder of the output directory:
+
+```groovy
+// nextflow.config
+plugins {
+  id 'nf-prov'
+}
+
+outputDir = 'results'
+
+prov {
+  directory = 'prov'
+  formats {
+    dag {
+      file = 'dag.html'
+    }
+    wrroc {
+      file = 'ro-crate-metadata.json'
+    }
+  }
+}
+```
+
+```bash
+nextflow run main.nf
+# results/prov/dag.html
+# results/prov/ro-crate-metadata.json
+```
+
+See the [nf-prov-test](./nf-prov-test) directory for an example pipeline that produces every provenance format.
+
 ## Configuration
 
 *The `file`, `format`, and `overwrite` options have been deprecated since version 1.2.0. Use `formats` instead.*
