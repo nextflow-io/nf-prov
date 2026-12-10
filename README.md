@@ -46,7 +46,7 @@ When you run your Nextflow pipeline, the plugin will automatically produce the s
 
 ## Examples
 
-Save a task graph and a Workflow Run RO-Crate in the `prov` folder of the output directory:
+Save a task graph and a Workflow Run RO-Crate in the output directory:
 
 ```groovy
 // nextflow.config
@@ -57,7 +57,7 @@ plugins {
 outputDir = 'results'
 
 prov {
-  directory = 'prov'
+  directory = '.'
   formats {
     dag {
       file = 'dag.html'
@@ -71,8 +71,8 @@ prov {
 
 ```bash
 nextflow run main.nf
-# results/prov/dag.html
-# results/prov/ro-crate-metadata.json
+# results/dag.html
+# results/ro-crate-metadata.json
 ```
 
 See the [nf-prov-test](./nf-prov-test) directory for an example pipeline that produces every provenance format.
