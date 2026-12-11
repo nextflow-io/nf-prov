@@ -4,6 +4,11 @@ All notable changes to the nf-prov plugin will be documented here.
 
 See [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## Unreleased
+
+- Upgrade Workflow Run RO-Crate to RO-Crate 1.3, Provenance Run Crate 0.6 and Workflow RO-Crate 1.1 by default. Bioschemas terms such as `ComputationalWorkflow` and `FormalParameter` now expand to `https://bioschemas.org/terms/` IRIs, and `SoftwareApplication` entities use `version` instead of `softwareVersion`
+- Add `prov.formats.wrroc.roCrateVersion` option to write RO-Crate 1.1 crates instead
+
 ## [1.8.0] - 2026-10-12
 
 - Bump Nextflow 26.10 (#78)

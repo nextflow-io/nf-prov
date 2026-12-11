@@ -38,6 +38,7 @@ class ProvConfigTest extends Specification {
         name << [
             'formats.wrroc.license',
             'formats.wrroc.publisher',
+            'formats.wrroc.roCrateVersion',
             'formats.wrroc.agent.name',
             'formats.wrroc.agent.orcid',
             'formats.wrroc.agent.ror',
@@ -50,6 +51,17 @@ class ProvConfigTest extends Specification {
             'formats.wrroc.organization.phone',
             'formats.wrroc.organization.contactType',
         ]
+    }
+
+    def 'should validate RO-Crate version' () {
+        expect:
+        new ProvWrrocConfig([:]).roCrateVersion == '1.3'
+        new ProvWrrocConfig([roCrateVersion: '1.1']).roCrateVersion == '1.1'
+
+        when:
+        new ProvWrrocConfig([roCrateVersion: '1.2'])
+        then:
+        thrown(IllegalArgumentException)
     }
 
 }

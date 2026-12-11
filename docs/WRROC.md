@@ -19,6 +19,7 @@ The following config options are supported:
 - `prov.formats.wrroc.organization.ror`
 - `prov.formats.wrroc.license`
 - `prov.formats.wrroc.publisher`
+- `prov.formats.wrroc.roCrateVersion`: the RO-Crate version, `'1.3'` (default) or `'1.1'`. Version 1.3 crates declare Process, Workflow and Provenance Run Crate 0.6 and Workflow RO-Crate 1.1. Version 1.1 crates declare Process, Workflow and Provenance Run Crate 0.5 and Workflow RO-Crate 1.0.
 
 Refer to the [WRROC User Guide](https://www.researchobject.org/workflow-run-crate/) for more information about the associated RO-Crate entities.
 
